@@ -42,7 +42,7 @@ DEFAULT_OUTPUT = "output/documents.jsonl"
 DEFAULT_LOG_LEVEL = "INFO"
 DEFAULT_ENVIRONMENT = "dev"
 DEFAULT_USER_AGENT = (
-    "intelligent-document-crawler/0.3 "
+    "intelligent-document-crawler/1.0 "
     "(+https://github.com/HerambVD/intelligent-document-crawler)"
 )
 

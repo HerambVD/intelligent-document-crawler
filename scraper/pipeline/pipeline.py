@@ -91,4 +91,14 @@ class Pipeline:
             stats.pages_crawled, stats.documents_written,
             stats.documents_skipped, stats.errors,
         )
+
+        # An empty collection usually signals a misconfiguration (e.g. an
+        # include-pattern that matches nothing, or an unreachable seed) rather
+        # than success — surface it instead of exiting quietly.
+        if stats.documents_written == 0:
+            logger.warning(
+                "no documents written — check the start URL, include-pattern, "
+                "and that the seed is reachable"
+            )
+
         return stats
