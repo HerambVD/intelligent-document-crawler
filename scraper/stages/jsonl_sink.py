@@ -15,23 +15,10 @@ from __future__ import annotations
 import json
 import logging
 import os
-from typing import Protocol
 
-from scraper.schema import AIDocument
+from scraper.core.schema import AIDocument
 
 logger = logging.getLogger(__name__)
-
-
-class DocumentSink(Protocol):
-    """A destination for AI documents."""
-
-    def write(self, document: AIDocument) -> bool:
-        """Persist a document. Returns True if newly written, False if skipped."""
-        ...
-
-    def close(self) -> None:
-        """Flush and release any resources."""
-        ...
 
 
 class JsonlSink:

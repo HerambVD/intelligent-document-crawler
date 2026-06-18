@@ -1,6 +1,7 @@
 """Tests for content extraction and cleaning."""
 
-from scraper.parser import BooksToScrapeStrategy, Parser
+from scraper.stages.parser import Parser
+from scraper.stages.strategies import BooksToScrapeStrategy
 
 _HTML = """
 <html>

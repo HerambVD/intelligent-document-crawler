@@ -19,8 +19,13 @@ from typing import Iterator, Optional
 
 from bs4 import BeautifulSoup
 
-from scraper.fetcher import Fetcher
-from scraper.urls import is_crawlable, normalize, same_domain
+from scraper.config.settings import (
+    DEFAULT_DELAY,
+    DEFAULT_MAX_DEPTH,
+    DEFAULT_MAX_PAGES,
+)
+from scraper.core.interfaces import Fetcher
+from scraper.stages.url_filter import is_crawlable, normalize, same_domain
 
 logger = logging.getLogger(__name__)
 
@@ -48,9 +53,9 @@ class Crawler:
     def __init__(
         self,
         fetcher: Fetcher,
-        max_pages: int = 100,
-        max_depth: int = 3,
-        delay: float = 0.5,
+        max_pages: int = DEFAULT_MAX_PAGES,
+        max_depth: int = DEFAULT_MAX_DEPTH,
+        delay: float = DEFAULT_DELAY,
         include_pattern: Optional[str] = None,
     ) -> None:
         self.fetcher = fetcher

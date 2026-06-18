@@ -2,9 +2,9 @@
 
 import json
 
-from scraper.parser import ParsedContent
-from scraper.transformer import Transformer
-from scraper.writer import JsonlSink
+from scraper.stages.jsonl_sink import JsonlSink
+from scraper.stages.parser import ParsedContent
+from scraper.stages.transformer import Transformer
 
 
 def _make_doc(url: str, body: str):

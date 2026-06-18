@@ -1,0 +1,33 @@
+# Keep the build context (and image) small and reproducible.
+
+# Virtual environments — rebuilt inside the image.
+.venv
+*.venv
+
+# Version control and CI.
+.git
+.github
+.gitignore
+
+# Local env files and secrets — config is injected at runtime, never baked in.
+.env
+.env.*
+!.env.example
+
+# Scraper output and logs — runtime artifacts, not build inputs.
+output/
+*.jsonl
+*.log
+
+# Python caches and test artifacts.
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+
+# Docs / editor cruft.
+*.md
+!README.md
+.DS_Store
+.idea/
+.vscode/

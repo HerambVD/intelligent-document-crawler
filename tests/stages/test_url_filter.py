@@ -2,7 +2,7 @@
 
 import pytest
 
-from scraper.urls import is_crawlable, normalize, same_domain
+from scraper.stages.url_filter import is_crawlable, normalize, same_domain
 
 
 class TestNormalize:

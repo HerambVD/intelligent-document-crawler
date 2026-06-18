@@ -7,19 +7,21 @@ and falling back to the largest text-dense block. This keeps the crawler
 domain-agnostic, as a production tool should be.
 
 Optional, site-aware structured extraction (e.g. a book's price/rating) is
-layered on via the Strategy pattern (:class:`SiteStrategy`) so we can enrich
-known sites without coupling the core engine to any one of them. Unknown sites
-degrade gracefully to the generic path.
+layered on via the Strategy pattern (:class:`~scraper.core.interfaces.SiteStrategy`,
+implemented in :mod:`scraper.stages.strategies`) so we can enrich known sites
+without coupling the core engine to any one of them. Unknown sites degrade
+gracefully to the generic path.
 """
 
 from __future__ import annotations
 
 import re
 from dataclasses import dataclass, field
-from typing import Any, Optional, Protocol
-from urllib.parse import urlparse
+from typing import Any, Optional
 
 from bs4 import BeautifulSoup, Tag
+
+from scraper.core.interfaces import SiteStrategy
 
 # Structural elements that are never main content. Removed before extraction.
 _BOILERPLATE_TAGS = ("script", "style", "nav", "footer", "header", "aside",
@@ -43,24 +45,6 @@ class ParsedContent:
     body_text: str
     tags: list[str] = field(default_factory=list)
     extra: dict[str, Any] = field(default_factory=dict)
-
-
-class SiteStrategy(Protocol):
-    """Pluggable, site-aware enrichment.
-
-    A strategy declares which hosts it handles and may contribute extra tags
-    and structured fields. Strategies are optional: the generic parser works
-    without any. This is the Strategy pattern — it lets us add support for new
-    sites without touching the core extractor.
-    """
-
-    def handles(self, url: str) -> bool:
-        """Return True if this strategy applies to the given URL."""
-        ...
-
-    def enrich(self, soup: BeautifulSoup, url: str) -> tuple[list[str], dict[str, Any]]:
-        """Return ``(tags, extra)`` extracted from the page, or empties."""
-        ...
 
 
 class Parser:
@@ -169,48 +153,3 @@ class Parser:
             if strategy.handles(url):
                 return strategy.enrich(soup, url)
         return [], {}
-
-
-class BooksToScrapeStrategy:
-    """Site-aware enrichment for books.toscrape.com product pages.
-
-    Demonstrates how a known site contributes structured fields (price, stock
-    availability, rating, category) that make documents far more useful for
-    filtering and ranking — without the generic engine knowing about books.
-    """
-
-    _HOST = "books.toscrape.com"
-    _RATING_WORDS = {"One": 1, "Two": 2, "Three": 3, "Four": 4, "Five": 5}
-
-    def handles(self, url: str) -> bool:
-        return urlparse(url).netloc.endswith(self._HOST)
-
-    def enrich(self, soup: BeautifulSoup, url: str) -> tuple[list[str], dict[str, Any]]:
-        extra: dict[str, Any] = {}
-        tags: list[str] = []
-
-        price = soup.select_one("p.price_color")
-        if price:
-            extra["price"] = price.get_text(strip=True)
-
-        availability = soup.select_one("p.availability, p.instock.availability")
-        if availability:
-            extra["availability"] = _WHITESPACE_RE.sub(
-                " ", availability.get_text(strip=True)
-            )
-
-        rating = soup.select_one("p.star-rating")
-        if rating:
-            for word, value in self._RATING_WORDS.items():
-                if word in rating.get("class", []):
-                    extra["rating"] = value
-                    break
-
-        # Category comes from the breadcrumb (3rd item: Home > Books > Category).
-        breadcrumb = soup.select("ul.breadcrumb li a")
-        if len(breadcrumb) >= 3:
-            category = breadcrumb[2].get_text(strip=True)
-            extra["category"] = category
-            tags.append(category)
-
-        return tags, extra
