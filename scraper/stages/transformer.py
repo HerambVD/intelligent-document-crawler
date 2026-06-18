@@ -13,8 +13,8 @@ import re
 from datetime import datetime, timezone
 from urllib.parse import urlparse
 
-from scraper.parser import ParsedContent
-from scraper.schema import AIDocument, QualitySignals
+from scraper.core.schema import AIDocument, QualitySignals
+from scraper.stages.parser import ParsedContent
 
 # Words an average adult reads per minute — used for reading-time estimates.
 _WORDS_PER_MINUTE = 200

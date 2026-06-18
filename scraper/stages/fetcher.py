@@ -17,14 +17,9 @@ from typing import Optional
 import requests
 from requests import Response
 
-logger = logging.getLogger(__name__)
+from scraper.config.settings import DEFAULT_TIMEOUT, DEFAULT_USER_AGENT
 
-# A descriptive User-Agent is good crawling etiquette: it tells site owners
-# who is making requests and how to reach the project.
-DEFAULT_USER_AGENT = (
-    "intelligent-document-crawler/0.2 "
-    "(+https://github.com/HerambVD/intelligent-document-crawler)"
-)
+logger = logging.getLogger(__name__)
 
 
 @dataclass(frozen=True)
@@ -60,7 +55,7 @@ class Fetcher:
 
     def __init__(
         self,
-        timeout: float = 10.0,
+        timeout: float = DEFAULT_TIMEOUT,
         max_retries: int = 2,
         backoff: float = 1.0,
         user_agent: str = DEFAULT_USER_AGENT,
