@@ -1,7 +1,7 @@
 """Tests for metadata enrichment and quality signals."""
 
-from scraper.parser import ParsedContent
-from scraper.transformer import (
+from scraper.stages.parser import ParsedContent
+from scraper.stages.transformer import (
     Transformer,
     classify_content_type,
     content_hash,
