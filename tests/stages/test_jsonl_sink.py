@@ -57,3 +57,18 @@ class TestJsonlSink:
         lines = out.read_text(encoding="utf-8").strip().splitlines()
         assert len(lines) == 1
         assert json.loads(lines[0])["body_text"] == "updated body"
+
+    def test_same_content_different_url_is_deduped(self, tmp_path):
+        # Two distinct URLs serving identical content (e.g. / and /index.html)
+        # should collapse to a single document, keeping the first-seen URL.
+        out = tmp_path / "docs.jsonl"
+        sink = JsonlSink(str(out))
+        assert sink.write(_make_doc("https://x.com/", "identical body text")) is True
+        assert sink.write(
+            _make_doc("https://x.com/index.html", "identical body text")
+        ) is False
+        sink.close()
+
+        lines = out.read_text(encoding="utf-8").strip().splitlines()
+        assert len(lines) == 1
+        assert json.loads(lines[0])["url"] == "https://x.com/"
