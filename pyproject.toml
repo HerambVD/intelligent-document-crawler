@@ -1,6 +1,6 @@
 [project]
 name = "intelligent-document-crawler"
-version = "1.0.0"
+version = "1.0.1"
 description = "AI-focused document collection pipeline with crawling, content extraction, metadata enrichment, and JSONL output."
 readme = "README.md"
 requires-python = ">=3.9"
