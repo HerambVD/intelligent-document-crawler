@@ -13,4 +13,4 @@ The package is organized by layer:
     cli       - command-line entry point (thin adapter over the factory)
 """
 
-__version__ = "1.0.0"
+__version__ = "1.0.1"
