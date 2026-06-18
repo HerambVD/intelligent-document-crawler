@@ -29,6 +29,12 @@ class JsonlSink:
     re-run *reconciles* it: unchanged documents are preserved, changed ones are
     overwritten in place, and new ones are added — never duplicated.
 
+    Deduplication is twofold:
+      * by ``id`` (canonical URL) — re-fetching the same URL doesn't duplicate;
+      * by ``content_hash`` — two different URLs serving identical content (e.g.
+        ``/`` and ``/index.html``) collapse to a single document, with the
+        first-seen URL kept.
+
     Args:
         path: Output ``.jsonl`` file path.
     """
@@ -43,21 +49,41 @@ class JsonlSink:
         # the existing collection so a re-run that skips unchanged pages doesn't
         # drop them from the output file.
         self._buffer: dict[str, dict] = self._load_existing()
+        # Reverse index content_hash -> id, to detect same-content/different-URL
+        # duplicates and keep only the first occurrence.
+        self._hash_to_id: dict[str, str] = {
+            rec["content_hash"]: doc_id
+            for doc_id, rec in self._buffer.items()
+            if "content_hash" in rec
+        }
 
     def write(self, document: AIDocument) -> bool:
-        """Buffer a document for output unless it's an unchanged duplicate.
+        """Buffer a document for output unless it duplicates an existing one.
+
+        Skips a document when its URL was already written with the same content
+        (no change), or when its content is identical to a *different* URL
+        already in the collection (same-content duplicate).
 
         Returns:
             True if the document is new or changed (will be written), False if
-            it's identical to a previously seen version (skipped).
+            it's a duplicate that was skipped.
         """
         previous_hash = self._seen.get(document.id)
         if previous_hash == document.content_hash:
             logger.debug("skipping unchanged document %s", document.url)
             return False
 
+        existing_id = self._hash_to_id.get(document.content_hash)
+        if existing_id is not None and existing_id != document.id:
+            logger.info(
+                "skipping duplicate content at %s (same as already-collected %s)",
+                document.url, self._buffer[existing_id].get("url"),
+            )
+            return False
+
         self._buffer[document.id] = document.to_dict()
         self._seen[document.id] = document.content_hash
+        self._hash_to_id[document.content_hash] = document.id
         return True
 
     def close(self) -> None:
