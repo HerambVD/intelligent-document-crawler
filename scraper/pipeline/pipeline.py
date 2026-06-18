@@ -11,10 +11,10 @@ from __future__ import annotations
 import logging
 from dataclasses import dataclass
 
-from scraper.crawler import Crawler
-from scraper.parser import Parser
-from scraper.transformer import Transformer
-from scraper.writer import DocumentSink
+from scraper.core.interfaces import DocumentSink
+from scraper.stages.crawler import Crawler
+from scraper.stages.parser import Parser
+from scraper.stages.transformer import Transformer
 
 logger = logging.getLogger(__name__)
 
