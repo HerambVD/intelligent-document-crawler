@@ -1,0 +1,118 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/HerambVD/intelligent-document-crawler/schema.json",
+  "title": "AIDocument",
+  "description": "An AI-ready document produced from a single crawled web page. Each line of the JSONL output conforms to this schema.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "id",
+    "url",
+    "source_domain",
+    "title",
+    "body_text",
+    "content_type",
+    "language",
+    "tags",
+    "content_hash",
+    "fetched_at",
+    "quality_signals",
+    "extra"
+  ],
+  "properties": {
+    "id": {
+      "type": "string",
+      "description": "Stable identifier derived from the canonical URL (sha256 hex). Lets consumers and re-runs reference a page deterministically.",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "url": {
+      "type": "string",
+      "format": "uri",
+      "description": "Canonical URL the document was fetched from."
+    },
+    "source_domain": {
+      "type": "string",
+      "description": "Host of the URL. Useful for cross-source filtering and deduplication."
+    },
+    "title": {
+      "type": "string",
+      "description": "Extracted page title (best-effort: first <h1>, else <title>)."
+    },
+    "body_text": {
+      "type": "string",
+      "description": "Cleaned main-content text: HTML stripped, boilerplate (nav/footer/scripts) removed, whitespace normalized."
+    },
+    "content_type": {
+      "type": "string",
+      "description": "Coarse page classification used to route documents downstream.",
+      "enum": [
+        "index_page",
+        "listing_page",
+        "product_page",
+        "doc_page",
+        "article"
+      ]
+    },
+    "language": {
+      "type": "string",
+      "description": "Best-effort language code from a lightweight heuristic ('en' or 'unknown')."
+    },
+    "tags": {
+      "type": "array",
+      "description": "Topical tags discovered on the page (e.g. a product category). May be empty.",
+      "items": { "type": "string" }
+    },
+    "content_hash": {
+      "type": "string",
+      "description": "sha256 hex of body_text. Drives idempotent re-runs and cross-source dedup; identical hashes are duplicate content.",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "fetched_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "UTC ISO-8601 timestamp of when the page was fetched."
+    },
+    "quality_signals": {
+      "type": "object",
+      "description": "Cheap-to-compute signals that let downstream systems filter and rank documents.",
+      "additionalProperties": false,
+      "required": [
+        "has_title",
+        "word_count",
+        "char_count",
+        "estimated_reading_time_min",
+        "is_mostly_code"
+      ],
+      "properties": {
+        "has_title": {
+          "type": "boolean",
+          "description": "Whether a non-empty title was extracted."
+        },
+        "word_count": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Number of word tokens in body_text."
+        },
+        "char_count": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Character length of body_text."
+        },
+        "estimated_reading_time_min": {
+          "type": "number",
+          "minimum": 0,
+          "description": "Estimated reading time in minutes (~200 wpm)."
+        },
+        "is_mostly_code": {
+          "type": "boolean",
+          "description": "Heuristic flag: the body appears to be predominantly source code."
+        }
+      }
+    },
+    "extra": {
+      "type": "object",
+      "description": "Optional site-specific structured fields contributed by a site strategy (e.g. price, rating, availability, category). Empty for sites without a strategy.",
+      "additionalProperties": true
+    }
+  }
+}

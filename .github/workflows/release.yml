@@ -1,0 +1,91 @@
+name: Release
+
+# On a version tag (v*), build the image and publish it to the GitHub Container
+# Registry (GHCR). Also demonstrates per-environment `.env` generation from
+# GitHub Environment variables/secrets — the same image is configured at
+# runtime for dev/uat/prod without baking config into the build.
+on:
+  push:
+    tags: ["v*"]
+
+env:
+  IMAGE: ghcr.io/${{ github.repository }}
+
+jobs:
+  publish-image:
+    name: Build & push image to GHCR
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write   # required to push to GHCR
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Log in to GHCR
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Derive image metadata (tags, labels)
+        id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ${{ env.IMAGE }}
+          tags: |
+            type=semver,pattern={{version}}
+            type=semver,pattern={{major}}.{{minor}}
+            type=raw,value=latest
+
+      - name: Build & push
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+
+  # Proof-of-pattern: generate a per-environment .env file at runtime from
+  # GitHub Environment variables (non-secret) and secrets. Runs once per
+  # environment. There is no real deploy target, so the job demonstrates the
+  # generation and validates the file rather than deploying anywhere.
+  generate-env:
+    name: Generate .env (${{ matrix.environment }})
+    runs-on: ubuntu-latest
+    needs: publish-image
+    strategy:
+      matrix:
+        environment: [dev, uat, prod]
+    environment: ${{ matrix.environment }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Render .env from GitHub Environment vars/secrets
+        run: |
+          cat > .env <<EOF
+          ENVIRONMENT=${{ matrix.environment }}
+          SCRAPER_START_URL=${{ vars.SCRAPER_START_URL }}
+          SCRAPER_MAX_PAGES=${{ vars.SCRAPER_MAX_PAGES }}
+          SCRAPER_MAX_DEPTH=${{ vars.SCRAPER_MAX_DEPTH }}
+          SCRAPER_DELAY=${{ vars.SCRAPER_DELAY }}
+          SCRAPER_INCLUDE_PATTERN=${{ vars.SCRAPER_INCLUDE_PATTERN }}
+          SCRAPER_TIMEOUT=${{ vars.SCRAPER_TIMEOUT }}
+          SCRAPER_USER_AGENT=${{ vars.SCRAPER_USER_AGENT }}
+          SCRAPER_OUTPUT=${{ vars.SCRAPER_OUTPUT }}
+          SCRAPER_LOG_LEVEL=${{ vars.SCRAPER_LOG_LEVEL }}
+          # Secrets (only set when configured for the environment):
+          AWS_ACCESS_KEY_ID=${{ secrets.AWS_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY=${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          EOF
+          echo "Generated .env for '${{ matrix.environment }}':"
+          # Print non-secret keys only (never echo secret values).
+          grep -vE '^(AWS_|.*SECRET)' .env
+
+      - name: Validate generated .env is loadable
+        run: |
+          # A blank required value means the environment's variables aren't set.
+          if ! grep -q '^SCRAPER_START_URL=.\+' .env; then
+            echo "::warning::SCRAPER_START_URL is empty for '${{ matrix.environment }}'."
+          fi
+          echo "Env file generated successfully for ${{ matrix.environment }}."
